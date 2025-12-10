@@ -1,0 +1,47 @@
+---
+title: "Task 3 Markdown"
+output: html_document
+date: "2025-12-10"
+---
+
+'''{r echo=F, message=F}
+install.packages("rpart")
+install.packages("rpart.plot")
+library(rpart)
+library(rpart.plot)
+'''
+
+#Source of data = https://www.kaggle.com/datasets/dansbecker/nba-shot-logs
+
+#The data is analysing Basketball shots in sports games, how far away the player was from the hoop, how close the nearest defender was, etc. I chose this data because watching TV show hosts and sports analysers discuss, debate, and analyse the statistics was proof of real world practical uses for Maths in areas easily accessible to the public.
+
+'''{r echo=F, results="hide"}
+data = read.csv("shot_logs.csv", header = TRUE, sep = ",")
+attach(data) #this will let us use the variable within the data without constantly referring back to the data#
+'''
+
+'''{r results="hide"}
+set.seed(1984)
+n = length(SHOT_RESULT) #our sample size, of roughly 128,000 
+nt = round(n*0.70) #we will test our model with 70% of the data gathered
+index = sample(1:n, nt)
+train = data[index,] #the data we train our model with
+test = data[-index,] #the remaining data which we test our model's accuracy upon
+mytree = rpart(SHOT_RESULT ~ SHOT_DIST + TOUCH_TIME + CLOSE_DEF_DIST + LOCATION + SHOT_NUMBER + DRIBBLES + ,
+               data = train,
+               method = "class")
+'''
+
+'''{r }
+rpart.plot(mytree) #changing my code and variables shows that the reason my decision tree is so small is ultimately because the distance from which the player shoots is the single largest factor in whether or not they score, regardless of other variables.
+#55% of all shots were missed, as seen in the first node (the top indicates what the most common result of the node was, the middle its frequency, the bottom the % of the total sample to which it applies). We see they were much more likely to score if they were within 4.9 metres than if they were not.
+'''
+
+'''{r }
+pred = predict(mytree, test, type = "class")
+CM = table(test$SHOT_RESULT, pred)
+#CM provides a matrix which we will use to compare our predictions based on our model and the actual results
+accuracy = sum(CM[1,1] + CM[2,2])/sum(CM)
+precision = sum(CM[2,2])/sum(CM[,2])
+sensitivity = CM[2,2]/sum(CM[2,])
+#my model was neither accurate, being correct only 61% of the time, nor was it precise, predicting if someone would score or not also only 61% of the time.
